@@ -1,0 +1,149 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum FAQType {
+  TEXT
+  ARTICLE
+  FILE
+}
+
+model Role {
+  id    String    @id @default(cuid())
+  name  String @unique
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+  
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  phone        String?
+  password     String
+  roleId       String   @map("role_id")
+  hireDate     DateTime @map("hire_date") @default(now())
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+
+  // Relations
+  role             Role            @relation(fields: [roleId], references: [id])
+  chats            Chat[]
+  reports          Report[]
+  reportResponses  ReportResponse[] @relation("ReportResponses")
+  chatResponses    ChatResponse[]   @relation("ChatResponses")
+  broadcasts       Broadcast[]
+  @@map("users")
+}
+
+
+model FAQ {
+  id          String   @id @default(cuid())
+  question    String
+  answer      String
+  type        FAQType
+  files       String[] @default([])
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  @@map("faqs")
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  status      String   @default("PENDING")
+  userId      String   @map("user_id")
+  images      String[] @default([])
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id])
+  responses   ReportResponse[]
+
+  @@map("reports")
+}
+
+model ReportResponse {
+  id          String   @id @default(cuid())
+  message     String
+  reportId    String   @map("report_id")
+  adminId     String   @map("admin_id")
+  images      String[] @default([])
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  // Relations
+  report      Report   @relation(fields: [reportId], references: [id])
+  admin       User     @relation("ReportResponses", fields: [adminId], references: [id])
+
+  @@map("report_responses")
+}
+
+model Chat {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  message     String
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  user        User     @relation(fields: [userId], references: [id])
+  responses   ChatResponse[]
+
+  @@map("chats")
+}
+
+model ChatResponse {
+  id          String   @id @default(cuid())
+  message     String
+  chatId      String   @map("chat_id")
+  adminId     String   @map("admin_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  // Relations
+  chat        Chat     @relation(fields: [chatId], references: [id])
+  admin       User     @relation("ChatResponses", fields: [adminId], references: [id])
+
+  @@map("chat_responses")
+}
+
+model Broadcast {
+  id          String   @id @default(cuid())
+  message     String
+  userId      String   @map("user_id")
+  files       String[] @default([])
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@map("broadcasts")
+}
